@@ -15,6 +15,9 @@ jobs:
       - run: npm install
       - run: mkdir -p www && cp index.html www/
       - run: npx cap add android
+      - run: |
+          cp MainActivity.java android/app/src/main/java/com/gm/zero/MainActivity.java
+          sed -i 's|</manifest>|<queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries></manifest>|' android/app/src/main/AndroidManifest.xml
       - run: cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v5
         with:
