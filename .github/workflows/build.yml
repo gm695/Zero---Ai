@@ -17,7 +17,7 @@ jobs:
       - run: npx cap add android
       - run: |
           cp MainActivity.java android/app/src/main/java/com/gm/zero/MainActivity.java
-          sed -i 's|</manifest>|<queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries></manifest>|' android/app/src/main/AndroidManifest.xml
+          sed -i 's|</manifest>|<uses-permission android:name="android.permission.RECORD_AUDIO"/><queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent><intent><action android:name="android.speech.RecognitionService"/></intent></queries></manifest>|' android/app/src/main/AndroidManifest.xml
       - run: cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v5
         with:
