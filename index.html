@@ -38,7 +38,8 @@ nav button[aria-current]{color:#5cc8ff;text-shadow:0 0 12px #2a9df4}
 <h2 id="hi"></h2><p id="s">Touch the core</p>
 <div class="chips"><button data-q="What time is it?">Time</button><button data-q="What is today's date?">Date</button><button data-q="What do you remember?">My memory</button></div></section>
 <section id="chat" hidden></section><section id="memory" hidden></section>
-<section id="settings" hidden><div class="card">Speak replies<button id="voice"></button></div><div class="card">Online AI<span>Not connected</span></div></section>
+<section id="settings" hidden><div class="card">Speak replies<button id="voice"></button></div><div class="card">Online AI<span id="ai"></span></div>
+<div class="card"><input id="key" type="password" aria-label="Gemini key" placeholder="Paste Gemini key here" autocomplete="off"><button id="ks">Save</button><button id="kd">Remove</button></div></section>
 </main>
 <form id="f"><input id="q" aria-label="Message ZERO" placeholder="Ask ZERO" autocomplete="off"><button aria-label="Send">↑</button></form>
 <nav><button data-v="home" aria-current="page">Home</button><button data-v="chat">Chat</button><button data-v="memory">Memory</button><button data-v="settings">Settings</button></nav>
@@ -116,13 +117,35 @@ function add(text,who){const d=document.createElement('div');d.className='m '+wh
 function memories(){const m=$('memory');m.textContent=mem.length?'':'Nothing saved yet. Type: remember I like tea';
  mem.forEach((t,i)=>{const d=document.createElement('div'),b=document.createElement('button');d.className='card';d.textContent=t;b.textContent='Delete';
   b.onclick=()=>{mem.splice(i,1);save('zm',mem);memories()};d.append(b);m.append(d)})}
-function reply(q){const l=q.toLowerCase(),r=q.match(/^remember\s+(.+)/i);
- if(r){mem.push(r[1]);const ok=save('zm',mem);memories();return ok?'Saved to memory.':'I can hold that only until you close this page.'}
- if(l.includes('remember'))return mem.length?mem.join('. '):'Nothing saved yet.';
- if(l.includes('time'))return 'It is '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.';
- if(l.includes('date'))return 'Today is '+new Date().toLocaleDateString('en',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.';
- return 'My online brain isn’t connected yet. For now I can tell the time and date, and remember things.'}
-function ask(q,spoken){q=q.trim().replace(/^(hey\s+)?zero\b[,\s]*/i,'');if(!q)return;show('chat');add(q,'me');const a=reply(q);add(a,'ai');
+let key=load('zk',''),history=[];
+function local(q){const l=q.toLowerCase().replace(/[?.!]+$/,''),r=q.match(/^remember\s+(?:that\s+)?(.+)/i);
+ if(r){mem.push(r[1]);const ok=save('zm',mem);memories();return ok?'Saved to memory.':'I can hold that only until you close me.'}
+ if(l==='what do you remember')return mem.length?mem.join('. '):'Nothing saved yet.';
+ if(/^(what('?s| is) the time|what time is it|time)( now)?$/.test(l))return 'It is '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.';
+ if(/^(what('?s| is) )?(today'?s |the )?date( today)?$/.test(l))return 'Today is '+new Date().toLocaleDateString('en',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.';
+ return null}
+async function online(q){
+ if(!key)return 'Add your Gemini key in Settings to connect my brain.';
+ const sys='You are ZERO, a personal assistant on an Android phone. Reply in short, plain, professional sentences with no markdown, because replies are read aloud. You cannot yet make calls, set alarms, post, browse the web or open apps; say so if asked. Now: '+new Date().toString()+'. Saved notes from the user: '+(mem.join('; ')||'none');
+ const turns=[...history,{role:'user',parts:[{text:q}]}];
+ let last='';
+ for(const m of ['gemini-flash-lite-latest','gemini-flash-latest','gemini-3.8-flash']){
+  const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),30000);
+  try{const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',signal:stop.signal,
+    headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:turns})});
+   const d=await res.json();
+   if(res.status===404){last=d.error?.message||'model not found';continue}
+   if(res.status===429)return 'The free limit is reached for now. Try again later.';
+   if(!res.ok)return 'Google refused the request ('+res.status+'): '+(d.error?.message||'no details');
+   const a=(d.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('').trim();
+   if(!a)return 'I got an empty answer. Please ask again.';
+   history=[...turns,{role:'model',parts:[{text:a}]}].slice(-10);return a;
+  }catch{return 'I can’t reach the internet right now. Time, date and memory still work.'}
+  finally{clearTimeout(timer)}}
+ return 'No AI model answered: '+last}
+async function ask(q,spoken){q=q.trim().replace(/^(hey\s+)?zero\b[,\s]*/i,'');if(!q)return;show('chat');add(q,'me');let a=local(q);
+ if(a===null){add('…','ai');const wait=$('chat').lastChild;a=await online(q);wait.remove()}
+ add(a,'ai');
  if(!(speak||spoken))return;
  if(V)V.speak({text:a}).catch(()=>add('I could not speak that aloud.','ai'));
  else if(window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(a))}}
@@ -139,5 +162,8 @@ const vb=()=>$('voice').textContent=speak?'On':'Off';
 $('voice').onclick=()=>{speak=!speak;save('zv',speak);vb()};
 function clock(){const d=new Date(),h=d.getHours();$('clock').textContent=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
  $('hi').textContent=h<12?'Good morning':h<18?'Good afternoon':'Good evening'}
+const ks=()=>$('ai').textContent=key?'Key saved':'Not connected';
+$('ks').onclick=()=>{const v=$('key').value.trim();if(!v)return;key=v;$('key').value='';save('zk',key);ks()};
+$('kd').onclick=()=>{key='';history=[];save('zk','');ks()};ks();
 clock();setInterval(clock,15000);vb();memories();
 </script></body></html>
