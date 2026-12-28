@@ -205,12 +205,21 @@ const V=window.Capacitor?.Plugins?.ZeroVoice;
 let busy=false;
 let from='home';
 const end=()=>{s.textContent='Touch the core';if(document.body.classList.contains('voice')){document.body.classList.remove('voice');show(from)}};
-if(V){ let cancelled=false;
- $('x').onclick=()=>{cancelled=true;turn++;on=0;talkUntil=0;end();V.speak({text:''}).catch(()=>{})};
- const listen=async()=>{if(busy)return;busy=true;cancelled=false;from=$('chat').hidden?'home':'chat';document.activeElement.blur();show('home');document.body.classList.add('voice');on=1;s.textContent='Listening…';
-  try{const {text}=await V.listen();s.textContent=text?'Thinking…':'I didn’t catch that. Touch to retry';if(!cancelled){if(text){await ask(text,true);setTimeout(()=>{if(!talkUntil&&!busy)end()},6000)}else setTimeout(end,1800)}}
-  catch(err){s.textContent='Voice failed: '+err.message;setTimeout(end,2500)}
-  on=0;busy=false};
+if(V){let session=0;const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ $('x').onclick=()=>{session++;turn++;busy=false;on=0;talkUntil=0;end();V.stopListening().catch(()=>{});V.speak({text:''}).catch(()=>{})};
+ const listen=async()=>{
+  if(busy){if(talkUntil>Date.now())V.speak({text:''}).catch(()=>{});return}
+  busy=true;const mine=++session;
+  if(!document.body.classList.contains('voice')){from=$('chat').hidden?'home':'chat';document.activeElement.blur();show('home');document.body.classList.add('voice')}
+  try{while(mine===session){
+    on=1;s.textContent='Listening…';const {text}=await V.listen();if(mine!==session)return;on=0;
+    if(!text){s.textContent='Tap the core to speak';break}
+    s.textContent='Thinking…';await ask(text,true);
+    for(let n=0;n<10&&!talkUntil&&mine===session;n++)await wait(200);
+    while(talkUntil>Date.now()&&mine===session)await wait(200);
+    await wait(300)}}
+  catch(err){if(mine!==session)return;s.textContent='Voice failed: '+err.message+'. Tap the core to retry'}
+  if(mine===session){on=0;busy=false}};
  c.onclick=listen;$('v').onclick=listen;c.onkeydown=k=>{if(k.key==='Enter')listen()}}
 $('f').onsubmit=x=>{x.preventDefault();ask($('q').value);$('q').value=''};
 document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>ask(b.dataset.q));
@@ -222,7 +231,7 @@ const ks=()=>$('ai').textContent=key?'Key saved':'Not connected';
 $('ks').onclick=()=>{const v=$('key').value.trim();if(!v)return;key=v;$('key').value='';save('zk',key);ks()};
 $('kd').onclick=()=>{key='';history=[];save('zk','');ks()};ks();
 if(V){V.addListener('keyboard',d=>{document.body.classList.toggle('kb',d.open);if(!d.open&&!cur.msgs.length&&!$('q').value&&!$('chat').hidden)show('home');$('chat').scrollTop=1e9});
- V.addListener('talking',d=>{talkUntil=d.on?Date.now()+60000:0;if(d.on)s.textContent='Speaking…';else if(!busy)end()});
+ V.addListener('talking',d=>{talkUntil=d.on?Date.now()+60000:0;if(d.on)s.textContent='Speaking…';else if(!busy)s.textContent=document.body.classList.contains('voice')?'Tap the core to speak':'Touch the core'});
  let chosen=load('zn','');if(chosen)V.choose({id:chosen});
  const fill=async()=>{try{const {voices}=await V.voices(),n={};voices.sort((a,b)=>(a.accent+a.id).localeCompare(b.accent+b.id));
    $('vs').length=1;for(const v of voices){n[v.accent]=(n[v.accent]||0)+1;$('vs').add(new Option(v.accent+' '+n[v.accent]+(v.online?' (online)':''),v.id))}

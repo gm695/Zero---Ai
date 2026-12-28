@@ -213,6 +213,16 @@ public class MainActivity extends BridgeActivity {
             ears = null;
         }
 
+        // Closing voice mode must also close the microphone.
+        @PluginMethod
+        public void stopListening(PluginCall call) {
+            getActivity().runOnUiThread(() -> {
+                release();
+                answer("");
+                call.resolve();
+            });
+        }
+
         @PluginMethod
         public void speak(PluginCall call) {
             if (!ready) {
