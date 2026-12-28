@@ -34,12 +34,17 @@ public class MainActivity extends BridgeActivity {
         private SpeechRecognizer ears;
         private PluginCall waiting;
         private String wanted = "";
+        private volatile String lastPart = "";
+        private int spoken;
 
         @Override
         public void load() {
             tts = new TextToSpeech(getContext(), status -> {
                 ready = status == TextToSpeech.SUCCESS;
-                if (ready && !apply(wanted)) useLocalVoice();
+                if (ready) {
+                    watchSpeech();
+                    if (!apply(wanted)) useLocalVoice();
+                }
             });
         }
 
@@ -59,6 +64,23 @@ public class MainActivity extends BridgeActivity {
             } catch (RuntimeException e) {
                 // Some speech engines cannot list voices; keep the current one.
             }
+        }
+
+        // Tells the screen when ZERO really starts and stops talking.
+        private void watchSpeech() {
+            tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+                public void onStart(String id) { talking(true); }
+                public void onDone(String id) { if (id.equals(lastPart)) talking(false); }
+                public void onError(String id) { if (id.equals(lastPart)) talking(false); }
+                @Override
+                public void onStop(String id, boolean interrupted) { if (id.equals(lastPart)) talking(false); }
+            });
+        }
+
+        private void talking(boolean on) {
+            JSObject state = new JSObject();
+            state.put("on", on);
+            notifyListeners("talking", state);
         }
 
         private boolean apply(String id) {
@@ -179,9 +201,10 @@ public class MainActivity extends BridgeActivity {
                 return;
             }
             int mode = TextToSpeech.QUEUE_FLUSH;
-            int n = 0;
+            
             for (String part : call.getString("text", "").split("(?<=[.!?])\\s+")) {
-                tts.speak(part, mode, null, "zero" + n++);
+                lastPart = "zero" + spoken++;
+                tts.speak(part, mode, null, lastPart);
                 mode = TextToSpeech.QUEUE_ADD;
             }
             call.resolve();
