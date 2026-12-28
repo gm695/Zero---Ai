@@ -33,10 +33,78 @@ public class MainActivity extends BridgeActivity {
         private boolean ready;
         private SpeechRecognizer ears;
         private PluginCall waiting;
+        private String wanted = "";
 
         @Override
         public void load() {
-            tts = new TextToSpeech(getContext(), status -> ready = status == TextToSpeech.SUCCESS);
+            tts = new TextToSpeech(getContext(), status -> {
+                ready = status == TextToSpeech.SUCCESS;
+                if (ready && !apply(wanted)) useLocalVoice();
+            });
+        }
+
+        // Online voices wait for the network, so switch to one stored on the phone if there is one.
+        private void useLocalVoice() {
+            try {
+                android.speech.tts.Voice now = tts.getVoice();
+                if (now == null || !now.isNetworkConnectionRequired()) return;
+                android.speech.tts.Voice best = null;
+                for (android.speech.tts.Voice v : tts.getVoices()) {
+                    if (v.isNetworkConnectionRequired()) continue;
+                    if (v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
+                    if (!v.getLocale().getLanguage().equals(now.getLocale().getLanguage())) continue;
+                    if (best == null || v.getLocale().equals(now.getLocale())) best = v;
+                }
+                if (best != null) tts.setVoice(best);
+            } catch (RuntimeException e) {
+                // Some speech engines cannot list voices; keep the current one.
+            }
+        }
+
+        private boolean apply(String id) {
+            try {
+                for (android.speech.tts.Voice v : tts.getVoices()) {
+                    if (v.getName().equals(id)) return tts.setVoice(v) == TextToSpeech.SUCCESS;
+                }
+            } catch (RuntimeException e) {
+                return false;
+            }
+            return false;
+        }
+
+        @PluginMethod
+        public void voices(PluginCall call) {
+            if (!ready) {
+                call.reject("Voice not ready");
+                return;
+            }
+            com.getcapacitor.JSArray list = new com.getcapacitor.JSArray();
+            try {
+                for (android.speech.tts.Voice v : tts.getVoices()) {
+                    String country = v.getLocale().getCountry();
+                    if (!v.getLocale().getLanguage().startsWith("en")) continue;
+                    if (!country.startsWith("US") && !country.startsWith("GB")) continue;
+                    if (v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
+                    JSObject item = new JSObject();
+                    item.put("id", v.getName());
+                    item.put("accent", country.startsWith("GB") ? "British" : "American");
+                    item.put("online", v.isNetworkConnectionRequired());
+                    list.put(item);
+                }
+            } catch (RuntimeException e) {
+                call.reject("This phone cannot list voices");
+                return;
+            }
+            JSObject out = new JSObject();
+            out.put("voices", list);
+            call.resolve(out);
+        }
+
+        @PluginMethod
+        public void choose(PluginCall call) {
+            wanted = call.getString("id", "");
+            if (ready) apply(wanted);
+            call.resolve();
         }
 
         @PluginMethod
@@ -110,7 +178,12 @@ public class MainActivity extends BridgeActivity {
                 call.reject("Voice not ready");
                 return;
             }
-            tts.speak(call.getString("text", ""), TextToSpeech.QUEUE_FLUSH, null, "zero");
+            int mode = TextToSpeech.QUEUE_FLUSH;
+            int n = 0;
+            for (String part : call.getString("text", "").split("(?<=[.!?])\\s+")) {
+                tts.speak(part, mode, null, "zero" + n++);
+                mode = TextToSpeech.QUEUE_ADD;
+            }
             call.resolve();
         }
 

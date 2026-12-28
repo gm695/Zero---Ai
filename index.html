@@ -38,7 +38,8 @@ nav button[aria-current]{color:#5cc8ff;text-shadow:0 0 12px #2a9df4}
 <h2 id="hi"></h2><p id="s">Touch the core</p>
 <div class="chips"><button data-q="What time is it?">Time</button><button data-q="What is today's date?">Date</button><button data-q="What do you remember?">My memory</button></div></section>
 <section id="chat" hidden></section><section id="memory" hidden></section>
-<section id="settings" hidden><div class="card">Speak replies<button id="voice"></button></div><div class="card">Online AI<span id="ai"></span></div>
+<section id="settings" hidden><div class="card">Speak replies<button id="voice"></button></div><div class="card"><select id="vs" aria-label="ZERO's voice" style="flex:1;min-width:0;background:#000;color:inherit;border:0;font:inherit;height:32px"><option>Voice: phone default</option></select><button id="vt">Play</button></div>
+<div class="card">Online AI<span id="ai"></span></div>
 <div class="card"><input id="key" type="password" aria-label="Gemini key" placeholder="Paste Gemini key here" autocomplete="off"><button id="ks">Save</button><button id="kd">Remove</button></div></section>
 </main>
 <form id="f"><input id="q" aria-label="Message ZERO" placeholder="Ask ZERO" autocomplete="off"><button aria-label="Send">↑</button></form>
@@ -165,5 +166,13 @@ function clock(){const d=new Date(),h=d.getHours();$('clock').textContent=d.toLo
 const ks=()=>$('ai').textContent=key?'Key saved':'Not connected';
 $('ks').onclick=()=>{const v=$('key').value.trim();if(!v)return;key=v;$('key').value='';save('zk',key);ks()};
 $('kd').onclick=()=>{key='';history=[];save('zk','');ks()};ks();
+if(V){let chosen=load('zn','');if(chosen)V.choose({id:chosen});
+ const fill=async()=>{try{const {voices}=await V.voices(),n={};voices.sort((a,b)=>(a.accent+a.id).localeCompare(b.accent+b.id));
+   $('vs').length=1;for(const v of voices){n[v.accent]=(n[v.accent]||0)+1;$('vs').add(new Option(v.accent+' '+n[v.accent]+(v.online?' (online)':''),v.id))}
+   $('vs').value=chosen;if($('vs').selectedIndex<0)$('vs').selectedIndex=0}catch(err){$('vs').options[0].text='Voices: '+err.message}};
+ const sample=()=>V.speak({text:'Hello, I am ZERO. How can I help you?'}).catch(()=>{});
+ document.querySelector('[data-v=settings]').addEventListener('click',fill);
+ $('vs').onchange=async()=>{const id=$('vs').value;if($('vs').selectedIndex<1)return;chosen=id;save('zn',id);await V.choose({id});sample()};
+ $('vt').onclick=sample}
 clock();setInterval(clock,15000);vb();memories();
 </script></body></html>
