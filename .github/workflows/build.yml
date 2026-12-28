@@ -24,7 +24,17 @@ jobs:
           for n in ic_launcher ic_launcher_round; do
             echo '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@android:color/black"/><foreground android:drawable="@drawable/zero_icon"/></adaptive-icon>' > android/app/src/main/res/mipmap-anydpi-v26/$n.xml
           done
+      - name: Plain black opening screen
+        run: |
+          mkdir -p android/app/src/main/res/values-v31
+          echo '<resources><style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen"><item name="android:windowSplashScreenBackground">@android:color/black</item><item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item><item name="windowSplashScreenBackground">@android:color/black</item><item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item><item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item></style></resources>' > android/app/src/main/res/values-v31/styles.xml
       - run: cd android && ./gradlew assembleDebug
+      - name: Sign with ZERO's permanent key
+        env:
+          ZERO_KEY: ${{ secrets.ZERO_KEY }}
+        run: |
+          echo "$ZERO_KEY" | base64 -d > "$RUNNER_TEMP/zero.p12"
+          "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner" sign --ks "$RUNNER_TEMP/zero.p12" --ks-pass pass:android android/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v5
         with:
           name: ZERO-app
