@@ -7,6 +7,8 @@ import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
@@ -36,9 +38,26 @@ public class MainActivity extends BridgeActivity {
         private String wanted = "";
         private volatile String lastPart = "";
         private int spoken;
+        private boolean keyboardOpen;
+
+        // Android reports whether the keyboard is showing, so the screen never has to guess.
+        private void watchKeyboard() {
+            android.view.View root = getActivity().getWindow().getDecorView();
+            root.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+                WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(root);
+                if (insets == null) return;
+                boolean open = insets.isVisible(WindowInsetsCompat.Type.ime());
+                if (open == keyboardOpen) return;
+                keyboardOpen = open;
+                JSObject state = new JSObject();
+                state.put("open", open);
+                notifyListeners("keyboard", state);
+            });
+        }
 
         @Override
         public void load() {
+            watchKeyboard();
             tts = new TextToSpeech(getContext(), status -> {
                 ready = status == TextToSpeech.SUCCESS;
                 if (ready) {
@@ -200,7 +219,7 @@ public class MainActivity extends BridgeActivity {
                 call.reject("Voice not ready");
                 return;
             }
-            int mode = TextToSpeech.QUEUE_FLUSH;
+            int mode = call.getBoolean("more", false) ? TextToSpeech.QUEUE_ADD : TextToSpeech.QUEUE_FLUSH;
             
             for (String part : call.getString("text", "").split("(?<=[.!?])\\s+")) {
                 lastPart = "zero" + spoken++;

@@ -31,31 +31,60 @@ form button{width:44px;height:44px;border-radius:50%;border:0;background:#ffffff
 nav{display:flex;border-top:1px solid #ffffff12}
 nav button{flex:1;height:58px;background:none;border:0;color:#818181;font-size:12px}
 nav button[aria-current]{font-weight:700;box-shadow:inset 0 -2px #fff;color:#fff!important;color:#aeaeae;text-shadow:0 0 12px #858585}
-#intro{position:fixed;inset:0;z-index:9;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;pointer-events:none;animation:gone .45s 1.7s forwards}
-#intro svg{width:120px;height:120px;animation:spin 1.2s cubic-bezier(.2,.8,.2,1) both}
-#intro .l{animation:left 1.1s cubic-bezier(.2,.8,.2,1) both}
-#intro .r{animation:right 1.1s cubic-bezier(.2,.8,.2,1) both}
-#intro span{font-size:18px;letter-spacing:.6em;padding-left:.6em;animation:word .7s .8s both}
+#intro{position:fixed;inset:0;z-index:9;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;pointer-events:none;animation:gone .25s 1s forwards}
+#intro svg{width:120px;height:120px;animation:spin .8s cubic-bezier(.2,.8,.2,1) both}
+#intro .l{animation:left .75s cubic-bezier(.2,.8,.2,1) both}
+#intro .r{animation:right .75s cubic-bezier(.2,.8,.2,1) both}
+#intro span{font-size:18px;letter-spacing:.6em;padding-left:.6em;animation:word .4s .45s both}
 @keyframes spin{from{transform:rotate(-180deg) scale(.6)}}
 @keyframes left{from{transform:translateX(-18px);opacity:0}}
 @keyframes right{from{transform:translateX(18px);opacity:0}}
 @keyframes word{from{opacity:0;transform:translateY(8px)}}
 @keyframes gone{to{opacity:0;visibility:hidden}}
 @media(prefers-reduced-motion:reduce){#intro{display:none}}
+body.kb nav{display:none}
+body.voice header,body.voice nav,body.voice form,body.voice .chips,body.voice #hi{display:none}
+#x{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(36px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:50%;border:1px solid #ffffff30;background:#ffffff0d;font-size:22px;z-index:5}
+body.voice #x{display:block}
+body.voice #s{margin-bottom:120px;font-size:16px}
+nav{display:none;position:fixed;right:14px;top:calc(64px + env(safe-area-inset-top,0px));width:180px;flex-direction:column;background:#111;border:1px solid #ffffff20;border-radius:16px;overflow:hidden;z-index:6}
+body.menu nav{display:flex}
+nav button{flex:none;height:52px;text-align:left;padding:0 20px;font-size:15px}
+nav button[aria-current]{box-shadow:none}
+#menu{background:none;border:0;width:44px;height:44px;font-size:22px;color:#fff;margin-right:-10px}
+#clock{margin-left:auto;margin-right:12px}
+body.voice nav{display:none}
+#menu{order:-1;margin:0 0 0 -10px}
+#clock{display:none}
+header h1{margin-left:auto}
+nav{left:14px;right:auto}
+nav{width:250px;max-height:65%;overflow-y:auto}
+#past{border-top:1px solid #ffffff18}
+#past div{display:flex}
+#past button:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#past button+button{width:52px;padding:0;text-align:center}
+.m{white-space:pre-wrap}
+.acts{display:flex;gap:4px;margin-top:-6px;flex:none}
+.acts button{background:none;border:0;color:#969696;font-size:12px;min-height:36px;padding:0 10px}
+nav>button[data-v]{border-top:1px solid #ffffff18}
+h2{font-size:21px;padding:0 24px}
+.card.go{text-align:left}
+#v{background:#ffffff14;color:#fff;font-size:18px}
 </style></head><body>
 <div id="intro" aria-hidden="true"><svg viewBox="-30 -30 60 60" fill="#fff"><g transform="rotate(45)"><path class="l" d="M-3-26.83A27 27 0 0 0-3 26.83L-3 16.73A17 17 0 0 1-3-16.73Z"/><path class="r" d="M3-26.83A27 27 0 0 1 3 26.83L3 16.73A17 17 0 0 0 3-16.73Z"/></g></svg><span>ZERO</span></div>
-<header><h1 style="display:flex;align-items:center;gap:12px"><svg width="30" height="30" viewBox="27 27 54 54" aria-hidden="true"><g transform="translate(54 54) rotate(45)" fill="#ffffff"><path d="M-3-26.83A27 27 0 0 0-3 26.83L-3 16.73A17 17 0 0 1-3-16.73Z"/><path d="M3-26.83A27 27 0 0 1 3 26.83L3 16.73A17 17 0 0 0 3-16.73Z"/></g></svg>ZERO</h1><span id="clock"></span></header>
+<button id="x" aria-label="Close voice mode">✕</button>
+<header><h1 style="display:flex;align-items:center;gap:12px"><svg width="30" height="30" viewBox="27 27 54 54" aria-hidden="true"><g transform="translate(54 54) rotate(45)" fill="#ffffff"><path d="M-3-26.83A27 27 0 0 0-3 26.83L-3 16.73A17 17 0 0 1-3-16.73Z"/><path d="M3-26.83A27 27 0 0 1 3 26.83L3 16.73A17 17 0 0 0 3-16.73Z"/></g></svg>ZERO</h1><span id="clock"></span><button id="menu" aria-label="Menu">☰</button></header>
 <main>
 <section id="home"><canvas id="c" role="button" tabindex="0" aria-label="Wake the core"></canvas>
 <h2 id="hi"></h2><p id="s">Touch the core</p>
 <div class="chips"><button data-q="What time is it?">Time</button><button data-q="What is today's date?">Date</button><button data-q="What do you remember?">My memory</button></div></section>
 <section id="chat" hidden></section><section id="memory" hidden></section>
-<section id="settings" hidden><div class="card">Speak replies<button id="voice"></button></div><div class="card"><select id="vs" aria-label="ZERO's voice" style="flex:1;min-width:0;background:#000000;color:inherit;border:0;font:inherit;height:32px"><option>Voice: phone default</option></select><button id="vt">Play</button></div>
+<section id="settings" hidden><button class="card go" data-v="memory">Memory<span>›</span></button><div class="card"><select id="vs" aria-label="ZERO's voice" style="flex:1;min-width:0;background:#000000;color:inherit;border:0;font:inherit;height:32px"><option>Voice: phone default</option></select><button id="vt">Play</button></div>
 <div class="card">Online AI<span id="ai"></span></div>
 <div class="card"><input id="key" type="password" aria-label="Gemini key" placeholder="Paste Gemini key here" autocomplete="off"><button id="ks">Save</button><button id="kd">Remove</button></div></section>
 </main>
-<form id="f"><input id="q" aria-label="Message ZERO" placeholder="Ask ZERO" autocomplete="off"><button aria-label="Send">↑</button></form>
-<nav><button data-v="home" aria-current="page">Home</button><button data-v="chat">Chat</button><button data-v="memory">Memory</button><button data-v="settings">Settings</button></nav>
+<form id="f"><input id="q" aria-label="Message ZERO" placeholder="Ask ZERO" autocomplete="off"><button type="button" id="v" aria-label="Talk to ZERO">◉</button><button aria-label="Send">↑</button></form>
+<nav><button id="new">＋ New chat</button><div id="past"></div><button data-v="settings">Settings</button></nav>
 <script>
 const c=document.getElementById('c'),s=document.getElementById('s'),g=c.getContext('webgl');
 let on=0,e=0,t=0,last=0,talkUntil=0;
@@ -113,64 +142,87 @@ if(g){
 const $=x=>document.getElementById(x);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
-let mem=load('zm',[]),speak=load('zv',false);
+let mem=load('zm',[]),turn=0;
 function show(v){for(const x of ['home','chat','memory','settings'])$(x).hidden=x!==v;
  document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
  $('f').hidden=v==='memory'||v==='settings'}
-function add(text,who){const d=document.createElement('div');d.className='m '+who;d.textContent=text;$('chat').append(d);$('chat').scrollTop=1e9}
-function memories(){const m=$('memory');m.textContent=mem.length?'':'Nothing saved yet. Type: remember I like tea';
+const plain=t=>t.replace(/\*\*|`|^#+\s*/gm,'').replace(/^\s*[*-]\s+/gm,'• ');
+function render(d,text){d.textContent='';plain(text.replace(/\*\*(.+?)\*\*/g,'\u0001$1\u0002')).split(/(\u0001[^\u0002]*\u0002)/).forEach(part=>{
+ if(part[0]==='\u0001'){const b=document.createElement('b');b.textContent=part.slice(1,-1);d.append(b)}else d.append(part)})}
+function say(text,more){const t=plain(text);if(V)V.speak({text:t,more}).catch(()=>{});
+ else if(window.speechSynthesis){if(!more)speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t))}}
+async function copy(t){try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}}
+function actions(d,text){const row=document.createElement('div');row.className='acts';
+ for(const [name,run] of [['▷ Play',()=>say(text)],['⧉ Copy',b=>{copy(plain(text));b.textContent='✓ Copied';setTimeout(()=>b.textContent='⧉ Copy',1500)}]]){
+  const b=document.createElement('button');b.textContent=name;b.onclick=()=>run(b);row.append(b)}d.after(row)}
+function add(text,who){const d=document.createElement('div');d.className='m '+who;if(who==='ai')render(d,text);else d.textContent=text;
+ $('chat').append(d);if(who==='ai'&&text!=='…')actions(d,text);$('chat').scrollTop=1e9;return d}
+function memories(){const m=$('memory');m.textContent='';const back=document.createElement('button');back.className='card go';back.textContent='‹ Settings';back.onclick=()=>show('settings');m.append(back);
+ if(!mem.length){const p=document.createElement('p');p.textContent='Nothing saved yet. Type: remember I like tea';m.append(p)}
  mem.forEach((t,i)=>{const d=document.createElement('div'),b=document.createElement('button');d.className='card';d.textContent=t;b.textContent='Delete';
   b.onclick=()=>{mem.splice(i,1);save('zm',mem);memories()};d.append(b);m.append(d)})}
-let key=load('zk',''),history=[];
+let key=load('zk',''),history=[],chats=load('zc',[]),cur={id:Date.now(),msgs:[]};
 function local(q){const l=q.toLowerCase().replace(/[?.!]+$/,''),r=q.match(/^remember\s+(?:that\s+)?(.+)/i);
  if(r){mem.push(r[1]);const ok=save('zm',mem);memories();return ok?'Saved to memory.':'I can hold that only until you close me.'}
  if(l==='what do you remember')return mem.length?mem.join('. '):'Nothing saved yet.';
  if(/^(what('?s| is) the time|what time is it|time)( now)?$/.test(l))return 'It is '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.';
  if(/^(what('?s| is) )?(today'?s |the )?date( today)?$/.test(l))return 'Today is '+new Date().toLocaleDateString('en',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.';
  return null}
-async function online(q){
+async function online(q,piece){
  if(!key)return 'Add your Gemini key in Settings to connect my brain.';
- const sys='You are ZERO, a personal assistant on an Android phone. Reply in short, plain, professional sentences with no markdown, because replies are read aloud. You cannot yet make calls, set alarms, post, browse the web or open apps; say so if asked. Now: '+new Date().toString()+'. Saved notes from the user: '+(mem.join('; ')||'none');
+ const sys='You are ZERO, a personal assistant on an Android phone. Answer first, in short professional sentences. Use a short list only when it helps and bold sparingly; never use headings or tables. You cannot yet make calls, set alarms, post, browse the web or open apps; say so if asked. Now: '+new Date().toString()+'. Saved notes from the user: '+(mem.join('; ')||'none');
  const turns=[...history,{role:'user',parts:[{text:q}]}];
  let last='';
  for(const m of ['gemini-flash-lite-latest','gemini-flash-latest','gemini-3.8-flash']){
   const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),30000);
-  try{const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',signal:stop.signal,
+  try{const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':streamGenerateContent?alt=sse',{method:'POST',signal:stop.signal,
     headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:turns})});
-   const d=await res.json();
-   if(res.status===404){last=d.error?.message||'model not found';continue}
+   if(res.status===404){last='model not found';continue}
    if(res.status===429)return 'The free limit is reached for now. Try again later.';
-   if(!res.ok)return 'Google refused the request ('+res.status+'): '+(d.error?.message||'no details');
-   const a=(d.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('').trim();
-   if(!a)return 'I got an empty answer. Please ask again.';
-   history=[...turns,{role:'model',parts:[{text:a}]}].slice(-10);return a;
+   if(!res.ok){const d=await res.json().catch(()=>({}));return 'Google refused the request ('+res.status+'): '+(d.error?.message||'no details')}
+   const read=res.body.getReader(),dec=new TextDecoder();let buf='',a='';
+   for(;;){const {done,value}=await read.read();buf+=done?'\n':dec.decode(value,{stream:true});
+    const lines=buf.split('\n');buf=lines.pop();
+    for(const line of lines){if(!line.startsWith('data:'))continue;
+     const d=JSON.parse(line.slice(5));const t=(d.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
+     if(t){a+=t;piece(a)}}
+    if(done)break}
+   return a.trim()||'I got an empty answer. Please ask again.';
   }catch{return 'I can’t reach the internet right now. Time, date and memory still work.'}
   finally{clearTimeout(timer)}}
  return 'No AI model answered: '+last}
-async function ask(q,spoken){q=q.trim().replace(/^(hey\s+)?zero\b[,\s]*/i,'');if(!q)return;if(!spoken)show('chat');add(q,'me');let a=local(q);
- if(a===null){add('…','ai');const wait=$('chat').lastChild;a=await online(q);wait.remove()}
- add(a,'ai');
- if(!(speak||spoken))return;
- if(!V)talkUntil=Date.now()+Math.min(a.length*65,30000);
- if(V)V.speak({text:a}).catch(()=>add('I could not speak that aloud.','ai'));
- else if(window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(a))}}
+async function ask(q,spoken){q=q.trim().replace(/^(hey\s+)?zero\b[,\s]*/i,'');if(!q)return;if(!spoken)show('chat');
+ const chat=cur,mine=++turn;add(q,'me');let a=local(q),said=0;
+ const speakUpTo=(text,final)=>{if(!spoken||mine!==turn)return;const rest=text.slice(said),m=final?[rest]:rest.match(/^[\s\S]*[.!?](?=\s)/);
+  if(m&&m[0].trim()){say(m[0],said>0);said+=m[0].length}};
+ if(a===null){history=chat.msgs.slice(-5).flatMap(([u,m])=>[{role:'user',parts:[{text:u}]},{role:'model',parts:[{text:m}]}]);
+  const d=add('…','ai');a=await online(q,text=>{if(chat===cur){render(d,text);$('chat').scrollTop=1e9}speakUpTo(text)});
+  d.remove()}
+ chat.msgs.push([q,a]);keep(chat);if(chat===cur)add(a,'ai');
+ if(spoken&&!V)talkUntil=Date.now()+Math.min(a.length*65,30000);
+ speakUpTo(a,true)}
 const V=window.Capacitor?.Plugins?.ZeroVoice;
-if(V){let busy=false;const listen=async()=>{if(busy)return;busy=true;on=1;s.textContent='Listening…';
-  try{const {text}=await V.listen();s.textContent=text?'Thinking…':'I didn’t catch that. Touch to retry';if(text)ask(text,true)}
-  catch(err){s.textContent='Voice failed: '+err.message}
+let busy=false;
+let from='home';
+const end=()=>{s.textContent='Touch the core';if(document.body.classList.contains('voice')){document.body.classList.remove('voice');show(from)}};
+if(V){ let cancelled=false;
+ $('x').onclick=()=>{cancelled=true;turn++;on=0;talkUntil=0;end();V.speak({text:''}).catch(()=>{})};
+ const listen=async()=>{if(busy)return;busy=true;cancelled=false;from=$('chat').hidden?'home':'chat';document.activeElement.blur();show('home');document.body.classList.add('voice');on=1;s.textContent='Listening…';
+  try{const {text}=await V.listen();s.textContent=text?'Thinking…':'I didn’t catch that. Touch to retry';if(!cancelled){if(text){await ask(text,true);setTimeout(()=>{if(!talkUntil&&!busy)end()},6000)}else setTimeout(end,1800)}}
+  catch(err){s.textContent='Voice failed: '+err.message;setTimeout(end,2500)}
   on=0;busy=false};
- c.onclick=listen;c.onkeydown=k=>{if(k.key==='Enter')listen()}}
+ c.onclick=listen;$('v').onclick=listen;c.onkeydown=k=>{if(k.key==='Enter')listen()}}
 $('f').onsubmit=x=>{x.preventDefault();ask($('q').value);$('q').value=''};
 document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>ask(b.dataset.q));
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v));
-const vb=()=>$('voice').textContent=speak?'On':'Off';
-$('voice').onclick=()=>{speak=!speak;save('zv',speak);vb()};
-function clock(){const d=new Date(),h=d.getHours();$('clock').textContent=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
- $('hi').textContent=h<12?'Good morning':h<18?'Good afternoon':'Good evening'}
+const greet=()=>{const h=new Date().getHours();return (h<12?'Good morning':h<18?'Good afternoon':'Good evening')+'. How can I help you?'};
+function clock(){const d=new Date();$('clock').textContent=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+ $('hi').textContent=greet()}
 const ks=()=>$('ai').textContent=key?'Key saved':'Not connected';
 $('ks').onclick=()=>{const v=$('key').value.trim();if(!v)return;key=v;$('key').value='';save('zk',key);ks()};
 $('kd').onclick=()=>{key='';history=[];save('zk','');ks()};ks();
-if(V){V.addListener('talking',d=>{talkUntil=d.on?Date.now()+60000:0;s.textContent=d.on?'Speaking…':'Touch the core'});
+if(V){V.addListener('keyboard',d=>{document.body.classList.toggle('kb',d.open);if(!d.open&&!cur.msgs.length&&!$('q').value&&!$('chat').hidden)show('home');$('chat').scrollTop=1e9});
+ V.addListener('talking',d=>{talkUntil=d.on?Date.now()+60000:0;if(d.on)s.textContent='Speaking…';else if(!busy)end()});
  let chosen=load('zn','');if(chosen)V.choose({id:chosen});
  const fill=async()=>{try{const {voices}=await V.voices(),n={};voices.sort((a,b)=>(a.accent+a.id).localeCompare(b.accent+b.id));
    $('vs').length=1;for(const v of voices){n[v.accent]=(n[v.accent]||0)+1;$('vs').add(new Option(v.accent+' '+n[v.accent]+(v.online?' (online)':''),v.id))}
@@ -179,5 +231,19 @@ if(V){V.addListener('talking',d=>{talkUntil=d.on?Date.now()+60000:0;s.textConten
  document.querySelector('[data-v=settings]').addEventListener('click',fill);
  $('vs').onchange=async()=>{const id=$('vs').value;if($('vs').selectedIndex<1)return;chosen=id;save('zn',id);await V.choose({id});sample()};
  $('vt').onclick=sample}
-clock();setInterval(clock,15000);vb();memories();
+$('q').addEventListener('focus',()=>{if(!$('home').hidden)show('chat')});
+$('menu').onclick=x=>{x.stopPropagation();document.body.classList.toggle('menu')};
+document.addEventListener('click',()=>document.body.classList.remove('menu'));
+function keep(chat){chats=[chat,...chats.filter(c=>c.id!==chat.id)].slice(0,30);save('zc',chats);list()}
+function open_(chat){cur=chat;$('chat').textContent='';for(const [u,m] of chat.msgs){add(u,'me');add(m,'ai')}show(chat.msgs.length?'chat':'home');list()}
+function list(){const box=$('past');box.textContent='';
+ for(const c of chats){const row=document.createElement('div'),b=document.createElement('button'),x=document.createElement('button');
+  b.textContent=c.msgs[0][0];if(c.id===cur.id)b.setAttribute('aria-current','true');b.onclick=()=>open_(c);
+  x.textContent='✕';x.setAttribute('aria-label','Delete chat');
+  x.onclick=e=>{e.stopPropagation();chats=chats.filter(k=>k.id!==c.id);save('zc',chats);if(cur.id===c.id)open_({id:Date.now(),msgs:[]});else list()};
+  row.append(b,x);box.append(row)}}
+$('new').onclick=()=>open_({id:Date.now(),msgs:[]});
+list();
+if(V){let tries=0;const hello=()=>{if(busy||turn||cur.msgs.length)return;V.speak({text:greet()}).catch(()=>{if(++tries<10)setTimeout(hello,300)})};setTimeout(hello,900)}
+clock();setInterval(clock,15000);memories();
 </script></body></html>
