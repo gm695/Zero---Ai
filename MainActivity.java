@@ -28,7 +28,9 @@ public class MainActivity extends BridgeActivity {
     }
 
     @CapacitorPlugin(name = "ZeroVoice", permissions = {
-        @Permission(alias = "mic", strings = { Manifest.permission.RECORD_AUDIO })
+        @Permission(alias = "mic", strings = { Manifest.permission.RECORD_AUDIO }),
+        @Permission(alias = "contacts", strings = { Manifest.permission.READ_CONTACTS }),
+        @Permission(alias = "phone", strings = { Manifest.permission.CALL_PHONE })
     })
     public static class Voice extends Plugin {
         private TextToSpeech tts;
@@ -221,6 +223,59 @@ public class MainActivity extends BridgeActivity {
                 answer("");
                 call.resolve();
             });
+        }
+
+        @PluginMethod
+        public void find(PluginCall call) {
+            if (getPermissionState("contacts") != PermissionState.GRANTED) {
+                requestPermissionForAlias("contacts", call, "contactsAnswered");
+                return;
+            }
+            com.getcapacitor.JSArray matches = new com.getcapacitor.JSArray();
+            android.net.Uri uri = android.net.Uri.withAppendedPath(
+                android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_FILTER_URI,
+                android.net.Uri.encode(call.getString("name", "")));
+            String[] columns = {
+                android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER };
+            try (android.database.Cursor c = getContext().getContentResolver().query(uri, columns, null, null, null)) {
+                while (c != null && c.moveToNext() && matches.length() < 5) {
+                    JSObject item = new JSObject();
+                    item.put("name", c.getString(0));
+                    item.put("number", c.getString(1));
+                    matches.put(item);
+                }
+            }
+            JSObject out = new JSObject();
+            out.put("matches", matches);
+            call.resolve(out);
+        }
+
+        @PermissionCallback
+        private void contactsAnswered(PluginCall call) {
+            if (getPermissionState("contacts") == PermissionState.GRANTED) find(call);
+            else call.reject("Contacts not allowed");
+        }
+
+        @PluginMethod
+        public void call(PluginCall call) {
+            if (getPermissionState("phone") != PermissionState.GRANTED) {
+                requestPermissionForAlias("phone", call, "phoneAnswered");
+                return;
+            }
+            try {
+                getActivity().startActivity(new Intent(Intent.ACTION_CALL,
+                    android.net.Uri.fromParts("tel", call.getString("number", ""), null)));
+                call.resolve();
+            } catch (RuntimeException e) {
+                call.reject("This phone could not place the call");
+            }
+        }
+
+        @PermissionCallback
+        private void phoneAnswered(PluginCall call) {
+            if (getPermissionState("phone") == PermissionState.GRANTED) call(call);
+            else call.reject("Phone permission not allowed");
         }
 
         @PluginMethod

@@ -70,6 +70,12 @@ nav>button[data-v]{border-top:1px solid #ffffff18}
 h2{font-size:21px;padding:0 24px}
 .card.go{text-align:left}
 #v{background:#ffffff14;color:#fff;font-size:18px}
+#plus{background:#ffffff14;color:#fff;font-size:22px;flex:none}
+#pm{display:none;position:fixed;left:14px;bottom:86px;background:#111;border:1px solid #ffffff20;border-radius:16px;flex-direction:column;z-index:6}
+#pm button{background:none;border:0;padding:14px 22px;text-align:left}
+#tag{margin:0 20px;font-size:13px;color:#969696}
+.card[data-n]{text-align:left}.card[aria-pressed=true]{border-color:#fff}
+body.voice #pm,body.voice #tag{display:none}
 </style></head><body>
 <div id="intro" aria-hidden="true"><svg viewBox="-30 -30 60 60" fill="#fff"><g transform="rotate(45)"><path class="l" d="M-3-26.83A27 27 0 0 0-3 26.83L-3 16.73A17 17 0 0 1-3-16.73Z"/><path class="r" d="M3-26.83A27 27 0 0 1 3 26.83L3 16.73A17 17 0 0 0 3-16.73Z"/></g></svg><span>ZERO</span></div>
 <button id="x" aria-label="Close voice mode">✕</button>
@@ -79,11 +85,13 @@ h2{font-size:21px;padding:0 24px}
 <h2 id="hi"></h2><p id="s">Touch the core</p>
 <div class="chips"><button data-q="What time is it?">Time</button><button data-q="What is today's date?">Date</button><button data-q="What do you remember?">My memory</button></div></section>
 <section id="chat" hidden></section><section id="memory" hidden></section>
-<section id="settings" hidden><button class="card go" data-v="memory">Memory<span>›</span></button><div class="card"><select id="vs" aria-label="ZERO's voice" style="flex:1;min-width:0;background:#000000;color:inherit;border:0;font:inherit;height:32px"><option>Voice: phone default</option></select><button id="vt">Play</button></div>
+<section id="settings" hidden><button class="card go" data-v="memory">Memory<span>›</span></button><p style="margin:6px 4px;color:#969696">Voice</p><button class="card" data-n="Kore">Kore<span>female</span></button><button class="card" data-n="Aoede">Aoede<span>female</span></button><button class="card" data-n="Puck">Puck<span>male</span></button><button class="card" data-n="Charon">Charon<span>male</span></button><button class="card" data-n="">Phone voice<span>fastest</span></button>
 <div class="card">Online AI<span id="ai"></span></div>
 <div class="card"><input id="key" type="password" aria-label="Gemini key" placeholder="Paste Gemini key here" autocomplete="off"><button id="ks">Save</button><button id="kd">Remove</button></div></section>
 </main>
-<form id="f"><input id="q" aria-label="Message ZERO" placeholder="Ask ZERO" autocomplete="off"><button type="button" id="v" aria-label="Talk to ZERO">◉</button><button aria-label="Send">↑</button></form>
+<p id="tag" hidden></p><div id="pm"><button id="cam">Take photo</button><button id="gal">Choose picture</button></div>
+<input id="pc" type="file" accept="image/*" capture="environment" hidden><input id="pg" type="file" accept="image/*" hidden>
+<form id="f"><button type="button" id="plus" aria-label="Add picture">＋</button><input id="q" aria-label="Message ZERO" placeholder="Ask ZERO" autocomplete="off"><button type="button" id="v" aria-label="Talk to ZERO">◉</button><button aria-label="Send">↑</button></form>
 <nav><button id="new">＋ New chat</button><div id="past"></div><button data-v="settings">Settings</button></nav>
 <script>
 const c=document.getElementById('c'),s=document.getElementById('s'),g=c.getContext('webgl');
@@ -149,7 +157,25 @@ function show(v){for(const x of ['home','chat','memory','settings'])$(x).hidden=
 const plain=t=>t.replace(/\*\*|`|^#+\s*/gm,'').replace(/^\s*[*-]\s+/gm,'• ');
 function render(d,text){d.textContent='';plain(text.replace(/\*\*(.+?)\*\*/g,'\u0001$1\u0002')).split(/(\u0001[^\u0002]*\u0002)/).forEach(part=>{
  if(part[0]==='\u0001'){const b=document.createElement('b');b.textContent=part.slice(1,-1);d.append(b)}else d.append(part)})}
-function say(text,more){const t=plain(text);if(V)V.speak({text:t,more}).catch(()=>{});
+let nv=load('zg',''),making=false,audio,node,model='',job=0;
+function hush(){job++;making=false;talkUntil=0;try{node&&node.stop()}catch{}node=null}
+async function natural(t,name){
+ if(!model){const l=await(await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':key}})).json();
+  const m=(l.models||[]).map(x=>x.name).filter(x=>/tts/i.test(x)).sort().reverse();model=m.find(x=>/flash/i.test(x))||m[0];if(!model)throw 0}
+ const r=await fetch('https://generativelanguage.googleapis.com/v1beta/'+model+':generateContent',{method:'POST',signal:AbortSignal.timeout(20000),headers:{'Content-Type':'application/json','x-goog-api-key':key},
+  body:JSON.stringify({contents:[{parts:[{text:t}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:name}}}}})});
+ if(!r.ok)throw 0;return (await r.json()).candidates[0].content.parts[0].inlineData}
+async function play(d,mine){audio=audio||new AudioContext();await audio.resume();
+ const raw=Uint8Array.from(atob(d.data),c=>c.charCodeAt(0));let buf;
+ if(raw[0]===82&&raw[1]===73)buf=await audio.decodeAudioData(raw.buffer);else{const rate=+(/rate=(\d+)/.exec(d.mimeType)||[0,24000])[1],v=new DataView(raw.buffer),n=raw.length>>1;
+  buf=audio.createBuffer(1,n,rate);const o=buf.getChannelData(0);for(let k=0;k<n;k++)o[k]=v.getInt16(k*2,true)/32768}
+ if(mine!==job)return;node=audio.createBufferSource();node.buffer=buf;node.connect(audio.destination);node.start();talkUntil=Date.now()+buf.duration*1000;s.textContent='Speaking…';
+ node.onended=()=>{if(mine===job){talkUntil=0;s.textContent=document.body.classList.contains('voice')?'Tap the core to speak':'Touch the core'}}}
+async function speakNatural(t,sample){hush();const mine=job,name=nv;making=true;
+ try{let d=sample&&load('zs'+name,null);if(!d){d=await natural(t,name);if(sample)save('zs'+name,d)}if(mine===job)await play(d,mine)}
+ catch{if(mine===job&&V)V.speak({text:t}).catch(()=>{})}
+ if(mine===job)making=false}
+function say(text,more){const t=plain(text);if(nv&&key)speakNatural(t);else if(V)V.speak({text:t,more}).catch(()=>{});
  else if(window.speechSynthesis){if(!more)speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t))}}
 async function copy(t){try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}}
 function actions(d,text){const row=document.createElement('div');row.className='acts';
@@ -168,10 +194,10 @@ function local(q){const l=q.toLowerCase().replace(/[?.!]+$/,''),r=q.match(/^reme
  if(/^(what('?s| is) the time|what time is it|time)( now)?$/.test(l))return 'It is '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.';
  if(/^(what('?s| is) )?(today'?s |the )?date( today)?$/.test(l))return 'Today is '+new Date().toLocaleDateString('en',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.';
  return null}
-async function online(q,piece){
+async function online(q,img,piece){
  if(!key)return 'Add your Gemini key in Settings to connect my brain.';
- const sys='You are ZERO, a personal assistant on an Android phone. Answer first, in short professional sentences. Use a short list only when it helps and bold sparingly; never use headings or tables. You cannot yet make calls, set alarms, post, browse the web or open apps; say so if asked. Now: '+new Date().toString()+'. Saved notes from the user: '+(mem.join('; ')||'none');
- const turns=[...history,{role:'user',parts:[{text:q}]}];
+ const sys='You are ZERO, a personal assistant on an Android phone. Answer first, in short professional sentences. Use a short list only when it helps and bold sparingly; never use headings or tables. The app can place calls when the user types or says call and a name. You cannot set alarms, post, browse the web or open apps; say so if asked. Now: '+new Date().toString()+'. Saved notes from the user: '+(mem.join('; ')||'none');
+ const turns=[...history,{role:'user',parts:img?[{inlineData:{mimeType:'image/jpeg',data:img}},{text:q}]:[{text:q}]}];
  let last='';
  for(const m of ['gemini-flash-lite-latest','gemini-flash-latest','gemini-3.8-flash']){
   const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),30000);
@@ -192,13 +218,14 @@ async function online(q,piece){
   finally{clearTimeout(timer)}}
  return 'No AI model answered: '+last}
 async function ask(q,spoken){q=q.trim().replace(/^(hey\s+)?zero\b[,\s]*/i,'');if(!q)return;if(!spoken)show('chat');
- const chat=cur,mine=++turn;add(q,'me');let a=local(q),said=0;
- const speakUpTo=(text,final)=>{if(!spoken||mine!==turn)return;const rest=text.slice(said),m=final?[rest]:rest.match(/^[\s\S]*[.!?](?=\s)/);
+ const chat=cur,mine=++turn;add(q,'me');const img=pic;setPic(null);let a=null,secret=false,said=0;
+ if(!img){const c=await phone(q,chat);if(c!==null){a=c;secret=true}else a=local(q)}
+ const speakUpTo=(text,final)=>{if(!spoken||mine!==turn||(nv&&key&&!final))return;const rest=text.slice(said),m=final?[rest]:rest.match(/^[\s\S]*[.!?](?=\s)/);
   if(m&&m[0].trim()){say(m[0],said>0);said+=m[0].length}};
- if(a===null){history=chat.msgs.slice(-5).flatMap(([u,m])=>[{role:'user',parts:[{text:u}]},{role:'model',parts:[{text:m}]}]);
-  const d=add('…','ai');a=await online(q,text=>{if(chat===cur){render(d,text);$('chat').scrollTop=1e9}speakUpTo(text)});
+ if(a===null){history=chat.msgs.filter(x=>!x[2]).slice(-5).flatMap(([u,m])=>[{role:'user',parts:[{text:u}]},{role:'model',parts:[{text:m}]}]);
+  const d=add('…','ai');a=await online(q,img,text=>{if(chat===cur){render(d,text);$('chat').scrollTop=1e9}speakUpTo(text)});
   d.remove()}
- chat.msgs.push([q,a]);keep(chat);if(chat===cur)add(a,'ai');
+ chat.msgs.push([(img?'▣ ':'')+q,a,secret]);keep(chat);if(chat===cur)add(a,'ai');
  if(spoken&&!V)talkUntil=Date.now()+Math.min(a.length*65,30000);
  speakUpTo(a,true)}
 const V=window.Capacitor?.Plugins?.ZeroVoice;
@@ -206,22 +233,40 @@ let busy=false;
 let from='home';
 const end=()=>{s.textContent='Touch the core';if(document.body.classList.contains('voice')){document.body.classList.remove('voice');show(from)}};
 if(V){let session=0;const wait=ms=>new Promise(r=>setTimeout(r,ms));
- $('x').onclick=()=>{session++;turn++;busy=false;on=0;talkUntil=0;end();V.stopListening().catch(()=>{});V.speak({text:''}).catch(()=>{})};
+ $('x').onclick=()=>{session++;turn++;hush();busy=false;on=0;talkUntil=0;end();V.stopListening().catch(()=>{});V.speak({text:''}).catch(()=>{})};
  const listen=async()=>{
-  if(busy){if(talkUntil>Date.now())V.speak({text:''}).catch(()=>{});return}
+  if(busy){if(talkUntil>Date.now()||making){hush();V.speak({text:''}).catch(()=>{})}return}hush();
   busy=true;const mine=++session;
   if(!document.body.classList.contains('voice')){from=$('chat').hidden?'home':'chat';document.activeElement.blur();show('home');document.body.classList.add('voice')}
   try{while(mine===session){
     on=1;s.textContent='Listening…';const {text}=await V.listen();if(mine!==session)return;on=0;
     if(!text){s.textContent='Tap the core to speak';break}
     s.textContent='Thinking…';await ask(text,true);
-    for(let n=0;n<10&&!talkUntil&&mine===session;n++)await wait(200);
-    while(talkUntil>Date.now()&&mine===session)await wait(200);
+    for(let n=0;n<10&&!talkUntil&&!making&&mine===session;n++)await wait(200);
+    while((making||talkUntil>Date.now())&&mine===session)await wait(200);
     await wait(300)}}
   catch(err){if(mine!==session)return;s.textContent='Voice failed: '+err.message+'. Tap the core to retry'}
   if(mine===session){on=0;busy=false}};
  c.onclick=listen;$('v').onclick=listen;c.onkeydown=k=>{if(k.key==='Enter')listen()}}
-$('f').onsubmit=x=>{x.preventDefault();ask($('q').value);$('q').value=''};
+let pic=null,pending=null;
+function setPic(d){pic=d;$('tag').hidden=!d;$('tag').textContent=d?'▣ Picture added. Type a question or tap send. (Tap here to remove)':''}
+$('tag').onclick=()=>setPic(null);
+$('plus').onclick=e=>{e.stopPropagation();$('pm').style.display=$('pm').style.display==='flex'?'none':'flex'};
+document.addEventListener('click',()=>$('pm').style.display='none');
+$('cam').onclick=()=>$('pc').click();$('gal').onclick=()=>$('pg').click();
+for(const x of [$('pc'),$('pg')])x.onchange=async()=>{const f=x.files[0];x.value='';if(!f)return;
+ try{const i=await createImageBitmap(f),k=Math.min(1,1280/Math.max(i.width,i.height)),cv=document.createElement('canvas');cv.width=i.width*k;cv.height=i.height*k;cv.getContext('2d').drawImage(i,0,0,cv.width,cv.height);
+  setPic(cv.toDataURL('image/jpeg',.8).split(',')[1]);show('chat')}catch{setPic(null);show('chat');add('I could not open that picture.','ai')}};
+async function phone(q,chat){const l=q.trim().replace(/[?.!,]+$/,'');const p=pending;pending=null;
+ if(p&&p.chat===chat){if(/^(yes|yeah|yes please|yes call|call)$/i.test(l)){try{await V.call({number:p.number});return 'Calling '+p.name+'.'}catch(e){return 'I could not call: '+e.message}}
+  if(/^(no|cancel|stop|no thanks)$/i.test(l))return 'Okay, I will not call.'}
+ const m=l.match(/^(?:please )?(?:call|phone|dial) (?:my )?(.+)/i);if(!m)return null;
+ if(!V?.find)return 'Calls work only in the installed app.';
+ let found;try{if(/^[+\d ()-]{3,}$/.test(m[1]))found={name:m[1],number:m[1]};else{const {matches}=await V.find({name:m[1]});
+   found=matches.find(x=>x.name.toLowerCase()===m[1].toLowerCase())||matches[0]}}catch(e){return 'I could not open your contacts: '+e.message}
+ if(!found)return 'I found no contact called '+m[1]+'.';
+ pending={...found,chat};return 'Call '+found.name+'? Say yes or no.'}
+$('f').onsubmit=x=>{x.preventDefault();ask($('q').value||(pic?'What is in this picture?':''));$('q').value=''};
 document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>ask(b.dataset.q));
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v));
 const greet=()=>{const h=new Date().getHours();return (h<12?'Good morning':h<18?'Good afternoon':'Good evening')+'. How can I help you?'};
@@ -232,14 +277,9 @@ $('ks').onclick=()=>{const v=$('key').value.trim();if(!v)return;key=v;$('key').v
 $('kd').onclick=()=>{key='';history=[];save('zk','');ks()};ks();
 if(V){V.addListener('keyboard',d=>{document.body.classList.toggle('kb',d.open);if(!d.open&&!cur.msgs.length&&!$('q').value&&!$('chat').hidden)show('home');$('chat').scrollTop=1e9});
  V.addListener('talking',d=>{talkUntil=d.on?Date.now()+60000:0;if(d.on)s.textContent='Speaking…';else if(!busy)s.textContent=document.body.classList.contains('voice')?'Tap the core to speak':'Touch the core'});
- let chosen=load('zn','');if(chosen)V.choose({id:chosen});
- const fill=async()=>{try{const {voices}=await V.voices(),n={};voices.sort((a,b)=>(a.accent+a.id).localeCompare(b.accent+b.id));
-   $('vs').length=1;for(const v of voices){n[v.accent]=(n[v.accent]||0)+1;$('vs').add(new Option(v.accent+' '+n[v.accent]+(v.online?' (online)':''),v.id))}
-   $('vs').value=chosen;if($('vs').selectedIndex<0)$('vs').selectedIndex=0}catch(err){$('vs').options[0].text='Voices: '+err.message}};
- const sample=()=>V.speak({text:'Hello, I am ZERO. How can I help you?'}).catch(()=>{});
- document.querySelector('[data-v=settings]').addEventListener('click',fill);
- $('vs').onchange=async()=>{const id=$('vs').value;if($('vs').selectedIndex<1)return;chosen=id;save('zn',id);await V.choose({id});sample()};
- $('vt').onclick=sample}
+ let chosen=load('zn','');if(chosen)V.choose({id:chosen})}
+const mark=()=>document.querySelectorAll('[data-n]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.n===nv));mark();
+document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{nv=b.dataset.n;save('zg',nv);mark();const t='Hello, I am ZERO. How can I help you?';if(nv&&key)speakNatural(t,true);else{hush();say(t)}});
 $('q').addEventListener('focus',()=>{if(!$('home').hidden)show('chat')});
 $('menu').onclick=x=>{x.stopPropagation();document.body.classList.toggle('menu')};
 document.addEventListener('click',()=>document.body.classList.remove('menu'));
