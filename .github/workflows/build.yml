@@ -18,6 +18,12 @@ jobs:
       - run: |
           cp MainActivity.java android/app/src/main/java/com/gm/zero/MainActivity.java
           sed -i 's|</manifest>|<uses-permission android:name="android.permission.RECORD_AUDIO"/><queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent><intent><action android:name="android.speech.RecognitionService"/></intent></queries></manifest>|' android/app/src/main/AndroidManifest.xml
+      - run: |
+          mkdir -p android/app/src/main/res/drawable android/app/src/main/res/mipmap-anydpi-v26
+          cp zero_icon.xml android/app/src/main/res/drawable/zero_icon.xml
+          for n in ic_launcher ic_launcher_round; do
+            echo '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@android:color/black"/><foreground android:drawable="@drawable/zero_icon"/></adaptive-icon>' > android/app/src/main/res/mipmap-anydpi-v26/$n.xml
+          done
       - run: cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v5
         with:
